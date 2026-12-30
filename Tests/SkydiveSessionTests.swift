@@ -644,6 +644,18 @@ final class SkydiveSessionTests: XCTestCase {
         XCTAssertEqual(rig.endedWith?.0, "ChatGPT ended the session (limit_exceeded)")
     }
 
+    func testAnErrorNamingTheInstructionBesideItsDetailsEndsTheSessionToo() {
+        for error in [["code": "limit_exceeded", "message": "x"], ["message": "x"]] {
+            let rig = Rig()
+            rig.start()
+            XCTAssertTrue(rig.session.say("go back"))
+            let sent = rig.sent.last { $0.str("type") == "input.text.append" }!
+            rig.receive(Json.string(["type": "error", "code": "limit_exceeded", "client_event_id": sent.str("event_id"),
+                                     "error": error] as JSON))
+            XCTAssertEqual(rig.endedWith?.0, "ChatGPT ended the session (limit_exceeded)")
+        }
+    }
+
     func testAResultOnItsOwnIsSentAtOnce() {
         let rig = Rig()
         rig.start()
