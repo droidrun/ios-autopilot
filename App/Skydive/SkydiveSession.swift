@@ -351,13 +351,18 @@ final class SkydiveSession {
 
     private func onError(_ m: JSON) {
         let error = m.obj("error")
-        let code = error?.str("code") ?? m.str("code")
-        let message = error?.str("message") ?? m.str("message")
+        // Each may sit in the error itself or beside it.
+        func field(_ name: String) -> String {
+            let inside = error?.str(name) ?? ""
+            return inside.isEmpty ? m.str(name) : inside
+        }
+        let code = field("code")
+        let message = field("message")
         // Its own words say what it objected to.
         link.log("Server error \(code): \(message.prefix(200))")
         // Once a session runs, an error turns down one message or drops what ChatGPT had planned, and ChatGPT
         // looks again. The server closes a session itself when it is over. A refused instruction still ends it.
-        let named = error?.str("client_event_id") ?? m.str("client_event_id")
+        let named = field("client_event_id")
         if active, pending.map({ $0.eventId != named }) ?? true {
             interrupt("server error")
             pump()
